@@ -1,0 +1,22 @@
+# ---- 本机数据 / 登录态（绝对不要提交）----
+data/
+config.json
+session.json
+*.session
+
+# ---- 构建产物 ----
+widget/build/
+dist/
+*.app
+*.zip
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+.vscode/
+.idea/
+.workbuddy/

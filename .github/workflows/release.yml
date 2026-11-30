@@ -1,0 +1,54 @@
+name: build-and-release
+
+# 推 v* 开头的 tag 时自动编译并发布 Release，同学就能直接从 Releases 下载 zip。
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布到哪个已有 tag（留空则用触发时的 ref）"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          sw_vers
+          xcrun swiftc --version
+          python3 --version
+
+      - name: 编译通用二进制并打包
+        run: ./widget/package.sh
+
+      - name: 校验产物
+        run: |
+          unzip -l dist/BuptTodo-macOS.zip | head -20
+          file dist/BuptTodo-macOS.zip
+          # 双保险：分发包里不能出现本机数据
+          if unzip -l dist/BuptTodo-macOS.zip | grep -qE "(^|/)data/|session\.json|config\.json"; then
+            echo "✗ 分发包里混进了本机数据"
+            exit 1
+          fi
+
+      - name: 发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -e
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/BuptTodo-macOS.zip --clobber
+          else
+            gh release create "$TAG" dist/BuptTodo-macOS.zip \
+              --title "BuptTodo $TAG" \
+              --notes-file .github/release-notes.md
+          fi
